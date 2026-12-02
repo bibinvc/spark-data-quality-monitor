@@ -86,11 +86,23 @@ is the PyPI package, which ships the Spark jars and `spark-submit`:
 ```sh
 pip install pyspark==4.0.1
 bash scripts/build.sh        # compiles with the Scala compiler bundled in the Spark jars
-bash scripts/run_demo.sh     # tests, two daily batches, dashboard, notifications, benchmark
+python3 -m unittest discover -s tests -v  # offline regression tests for the demo runner
+python3 scripts/run_demo.py  # actual Spark tests, two daily batches, dashboard, benchmark
 ```
 
-`ROWS` and `BENCH_ROWS` change the batch and benchmark sizes. With sbt installed, `sbt package`
-also works (`build.sbt`, Spark marked as provided).
+`ROWS` and `BENCH_ROWS` (or `--rows` and `--bench-rows`) change the batch and benchmark sizes.
+With sbt installed, `sbt package` also works (`build.sbt`, Spark marked as provided). The
+`bash scripts/run_demo.sh` entry point remains available and delegates to the Python runner.
+
+Each full demo now uses a fresh `out/demo-*` directory. It requires the expected process exit
+codes **and** the generated run JSON for both batches, stops on a failed stage, and produces a
+verification summary only after all required artifacts exist. Historical files in `evidence/`
+are not overwritten. New logs and evidence are stored in the new run's `evidence/` folder.
+
+**Maintenance update (December 2026):** the demo runner and its seven regression tests were
+prepared with AI assistance. The runner tests passed using Python 3.11.9 and simulated Spark
+command responses. This verifies orchestration and failure handling, not a new Scala/Spark run
+or a Google Cloud deployment. The November Spark results above are the previous recorded run.
 
 Single commands:
 
@@ -113,7 +125,9 @@ On WARN or FAIL the check job writes `out/notifications/teams_<run>.json` and
   sent; add `--send` with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` set. `MAIL_TO`
   and `MAIL_FROM` set the addresses when the job runs.
 
-Neither was sent to a real channel or mailbox in the recorded run.
+Neither was sent to a real channel or mailbox in the recorded run. The full demo runner also
+clears any inherited Teams webhook and uses example email addresses so its notifications remain
+local test artifacts. Direct check commands can still use explicitly configured notifications.
 
 ## Google Cloud
 
